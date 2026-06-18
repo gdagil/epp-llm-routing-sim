@@ -1,0 +1,123 @@
+# =============================================================================
+# llm-routing-sim — единый конфиг эксперимента
+# =============================================================================
+# Все параметры дискретно-событийной модели и сценариев вынесены сюда.
+# Поменяйте значение и перезапустите `python run.py` — прогон идемпотентен
+# при фиксированном seed. Источники калибровки — в комментариях ниже и в README.
+# -----------------------------------------------------------------------------
+
+# --- Калибровка модели пода и нагрузки ---------------------------------------
+# Цель: представительный vLLM-инстанс Llama-3-8B FP16 на NVIDIA H100-80G.
+calibration:
+  # Производительность пода (на реплику)
+  prefill_tokens_per_sec: 5000.0      # vLLM paper, Fig.12 (Llama-class, ~5K tok/s)
+  decode_tokens_per_sec: 100.0        # vLLM Fig.14 + DistServe Tab.2 (~80-120 tok/s)
+
+  # KV-кэш пода
+  kv_cache_block_tokens: 16           # размер блока PagedAttention
+  kv_cache_total_blocks: 31250        # ~500K токенов ≈ 61 ГБ FP16 KV на H100
+
+  # Скорер prefix-cache (дефолты из EPP-роутера, prefix_cache.go)
+  prefix_block_bytes: 64
+  prefix_max_blocks: 256
+  prefix_lru_size: 8192               # LRU block_hash -> set[pod]; создаёт «экземплярность» кэшей
+
+  # Пикер
+  picker_epsilon: 0.10                # пул топовых подов для рандомизации при близких скорах
+
+  # Интервал опроса метрик (имитация MetricsScraper)
+  metrics_scrape_interval_s: 1.0      # prod-tuning для реактивности (дефолт EPP — 5 с)
+
+  # Распределение длин промптов — бимодальная смесь lognormal
+  # Каждый элемент: [вес, медиана_токенов, sigma]
+  prompt_mixture:
+    - [0.80, 512.0, 0.6]              # короткие: интерактивный chat/REST (80%)
+    - [0.20, 4096.0, 0.5]             # средние: RAG-контексты + system prompt (20%)
+  prompt_len_log_sigma: 0.8           # для базового lognormal (если prompt_mixture пуст)
+  prompt_len_min: 64
+  prompt_len_max: 65536
+
+  # Длина ответа (output) — lognormal
+  output_len_log_median: 64.0         # типичная короткая chat-реплика
+  output_len_log_sigma: 0.7
+  output_len_min: 16
+  output_len_max: 1024
+
+  # Пул общих префиксов
+  shared_prefix_pool_size: 200        # сотни системных промптов (personas × инструкции)
+  shared_prefix_blocks: 96            # 96 блоков × 16 ток. = 1536 ток. общей системной части
+
+# --- Параметры эксперимента --------------------------------------------------
+experiment:
+  seed: 42                            # базовый seed (прогон идемпотентен)
+  seeds: [42, 43, 44, 45, 46, 47, 48, 49]  # набор для multi-seed + 95% ДИ
+  n_pods: 4
+
+  # Веса скореров (сумма = 6.0, ненормированы — picker работает с relative ranking)
+  weights:
+    kvcache: 0.5
+    queue: 2.5
+    prefix: 3.0
+
+  # «Горячий под»: фантомные запросы, уже выполняющиеся на поде при старте
+  phantom:
+    prompt_tokens: 1024
+    output_tokens: 256
+    finish_step_s: 2.0                # интервал завершения фантомов (полка перегруза)
+    prefill_backlog_s: 2.0            # хвост prefill-очереди на горячем поде
+
+  # SLO для метрики Sustained RPS
+  slo_seconds: 10.0
+
+# --- Сценарии (CSV в results/) -----------------------------------------------
+scenarios:
+  s1_uniform_vs_skewed:              # базовый: равномерный vs перекошенный старт
+    n_requests: 1500
+    rate_rps: 13.0                   # ~75% от capacity 4 подов на bimodal-смеси
+    skew_queue: 12                   # фантомных запросов на поде 0 в режиме skewed
+    shared_prefix_ratio: 0.5
+    policies: [rr, kv_queue, full]
+  s2_shared_prefix:                  # развёртка доли общих префиксов
+    n_requests: 1200
+    rate_rps: 13.0
+    ratios: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    policies: [rr, full]
+  s3_short_vs_long:                  # короткие vs длинные промпты
+    n_requests: 1500
+    narrow_sigma: 0.15               # узкое lognormal вокруг медианы (смесь отключена)
+    shared_prefix_ratio: 0.4
+    bands:
+      - {label: short, median_tokens: 256, rate_rps: 55.0}
+      - {label: long,  median_tokens: 4096, rate_rps: 3.0}
+  s4_baseline_rr:                    # чистый Round Robin (эталон)
+    n_requests: 1500
+    rate_rps: 13.0
+    shared_prefix_ratio: 0.5
+
+# --- Фигуры (PNG в results/figures/) -----------------------------------------
+figures:
+  latency_rps:                       # TTFT(λ) для трёх политик
+    rates: [5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0]
+    n_requests: 800
+    shared_prefix_ratio: 0.7
+    policies: [rr, kv_queue, full]
+  chr:                               # CHR и TTFT vs доля префиксов (multi-seed CI)
+    n_requests: 1200
+    rate_rps: 13.0
+    ratios: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    policies: [rr, full]
+  load_distribution:                 # распределение запросов по подам (горячий под 0)
+    n_requests: 8000
+    rate_rps: 13.0
+    shared_prefix_ratio: 0.7
+    hot_pod: 0
+    hot_pod_load: 15
+  prompt_distribution:               # гистограмма длин промптов
+    n_requests: 10000
+    rate_rps: 10.0
+    shared_prefix_ratio: 0.5
+  tail_latency:                      # перцентили p50/p95/p99
+    n_requests: 1200
+    rate_rps: 13.0
+    shared_prefix_ratio: 0.7
+    policies: [rr, kv_queue, full]
