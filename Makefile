@@ -2,7 +2,7 @@
 PY ?= python
 CONFIG ?= configs/config.yaml
 
-.PHONY: help setup run scenarios figures test clean
+.PHONY: help setup run scenarios figures gif test clean
 
 help:
 	@echo "make setup      install dependencies"
@@ -23,6 +23,9 @@ scenarios:
 
 figures:
 	$(PY) run.py --config $(CONFIG) --only figures
+
+gif:
+	$(PY) -c "from routing_sim.config import load_config; from routing_sim import animate, plots; from pathlib import Path; cfg=load_config('$(CONFIG)'); plots.setup_mpl(); animate.gif_balancing(cfg, Path('results'), Path('results/figures'))"
 
 test:
 	$(PY) -m pytest tests/ -v

@@ -17,7 +17,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from routing_sim import plots, scenarios
+from routing_sim import animate, plots, scenarios
 from routing_sim.config import load_config
 
 ROOT = Path(__file__).resolve().parent
@@ -54,6 +54,7 @@ def main() -> int:
         plots.fig_load_distribution(cfg, results_dir, figures_dir)
         plots.fig_prompt_distribution(cfg, results_dir, figures_dir)
         plots.fig_tail_latency(cfg, results_dir, figures_dir)
+        animate.gif_balancing(cfg, results_dir, figures_dir)
         print()
         print("=== Multi-seed CI + summary ===")
         ci = plots.compute_multiseed_ci(cfg, results_dir)
