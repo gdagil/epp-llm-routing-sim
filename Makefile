@@ -1,4 +1,4 @@
-# llm-routing-sim — reproduce everything with `make run`.
+# epp-llm-routing-sim — reproduce everything with `make run`.
 PY ?= python
 CONFIG ?= configs/config.yaml
 

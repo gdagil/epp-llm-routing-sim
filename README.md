@@ -1,4 +1,4 @@
-# llm-routing-sim
+# epp-llm-routing-sim
 
 **Дискретно-событийный симулятор адаптивной маршрутизации запросов в распределённых системах инференса больших языковых моделей (БЯМ).**
 
@@ -164,7 +164,7 @@ Score(pod) = Σ_j  clamp(r_j(pod), 0, 1) · w_j
 ## Структура репозитория
 
 ```
-llm-routing-sim/
+epp-llm-routing-sim/
 ├── configs/config.yaml      # ← все параметры (калибровка + сценарии + фигуры)
 ├── routing_sim/             # движок симулятора
 │   ├── config.py            #   загрузка YAML → Calibration + experiment
