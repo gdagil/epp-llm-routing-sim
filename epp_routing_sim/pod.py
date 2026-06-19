@@ -18,9 +18,8 @@ with batch size.  We model this with a simple proportional slowdown.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
-from .calibration import Calibration, DEFAULT
+from .calibration import DEFAULT, Calibration
 
 
 @dataclass

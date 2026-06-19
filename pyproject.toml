@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epp-llm-routing-sim"
+version = "0.1.0"
+description = "Discrete-event simulator for adaptive, context-aware LLM inference routing (EPP-style scoring)."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Danila Gudynin" }]
+keywords = [
+    "llm", "inference", "routing", "load-balancing", "kv-cache",
+    "prefix-cache", "discrete-event-simulation", "vllm", "envoy",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: System :: Distributed Computing",
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "scipy>=1.10",
+    "xxhash>=3.0",
+    "pyyaml>=6.0",
+    "pillow>=9.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "ruff>=0.4"]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.24",
+    "pymdown-extensions>=10.0",
+]
+
+[project.scripts]
+epp-routing-sim = "epp_routing_sim.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gdagil/epp-llm-routing-sim"
+Documentation = "https://gdagil.github.io/epp-llm-routing-sim/"
+Repository = "https://github.com/gdagil/epp-llm-routing-sim"
+
+[tool.setuptools.packages.find]
+include = ["epp_routing_sim*"]
+exclude = ["tests*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = [
+    "E501",   # line length — calibration carries long sourced comments
+    "E741",   # ambiguous names (l, L) — natural in math code
+    "B905",   # zip(strict=) — optional, not required here
+    "E702",   # `a; b` — allowed in terse CSV-writer idioms
+]
+
+[tool.ruff.lint.per-file-ignores]
+# matplotlib backend must be selected before pyplot is imported.
+"epp_routing_sim/plots.py" = ["E402"]
+"epp_routing_sim/animate.py" = ["E402"]
+# intentional sys.path shim so `pytest tests/` works without installation.
+"tests/test_scorers.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -14,18 +14,17 @@ import sys
 from pathlib import Path
 
 import pytest
-import numpy as np
 
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
-from routing_sim.calibration import DEFAULT
-from routing_sim.pod import Pod
-from routing_sim.prefix_index import PrefixIndex
-from routing_sim.scorers import (
+from epp_routing_sim.calibration import DEFAULT
+from epp_routing_sim.pod import Pod
+from epp_routing_sim.prefix_index import PrefixIndex
+from epp_routing_sim.scorers import (
     KvCacheScorer,
-    QueueScorer,
     PrefixCacheScorer,
+    QueueScorer,
     RequestCtx,
     weighted_score,
 )
@@ -187,7 +186,6 @@ class TestPrefixCacheScorer:
 class TestWeightedScore:
     def test_clamp_above_one(self):
         """Scores above 1.0 from a scorer are clamped before weighting."""
-        from routing_sim.scorers import EqualScorer, _clamp
 
         class OverflowScorer:
             name = "overflow"

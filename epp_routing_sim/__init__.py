@@ -7,8 +7,8 @@ formulas extracted in ``docs/analysis/02-scoring-formulas.md``.
 """
 
 from .calibration import Calibration
-from .pod import Pod
 from .picker import MaxEpsilonPicker
+from .pod import Pod
 from .prefix_index import PrefixIndex, hash_prompt
 from .scorers import (
     EqualScorer,
@@ -20,7 +20,7 @@ from .scorers import (
     weighted_score,
 )
 from .simulator import Simulator
-from .workload import Workload, Request
+from .workload import Request, Workload
 
 __all__ = [
     "Calibration",

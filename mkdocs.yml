@@ -1,0 +1,90 @@
+site_name: epp-llm-routing-sim
+site_description: >-
+  Дискретно-событийный симулятор адаптивной контекстно-зависимой маршрутизации
+  запросов в распределённых системах инференса больших языковых моделей.
+site_author: Danila Gudynin
+site_url: https://gdagil.github.io/epp-llm-routing-sim/
+repo_url: https://github.com/gdagil/epp-llm-routing-sim
+repo_name: gdagil/epp-llm-routing-sim
+copyright: "© 2026 Danila Gudynin · MIT License"
+docs_dir: docs
+
+theme:
+  name: material
+  language: ru
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Тёмная тема
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Светлая тема
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - content.code.copy
+    - search.highlight
+  icon:
+    repo: fontawesome/brands/github
+
+nav:
+  - Обзор: index.md
+  - Установка и запуск: installation.md
+  - Теория:
+      - Постановка задачи: theory.md
+      - Скореры и пикер: scorers.md
+      - Модель стенда: model.md
+  - Эксперименты:
+      - Сценарии и метрики: scenarios.md
+      - Результаты: results.md
+  - Конфигурация: configuration.md
+  - Справочник API: api.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - footnotes
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+
+plugins:
+  - search:
+      lang: ru
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            show_root_heading: true
+            show_source: true
+            members_order: source
+            docstring_style: google
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/gdagil/epp-llm-routing-sim

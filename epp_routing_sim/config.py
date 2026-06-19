@@ -15,9 +15,7 @@ import yaml
 
 from .calibration import Calibration
 
-# Repo root = parent of the routing_sim package.
-_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CONFIG_PATH = _ROOT / "configs" / "config.yaml"
+_CONFIG_RELPATH = Path("configs") / "config.yaml"
 
 
 @dataclass(frozen=True)
@@ -28,7 +26,24 @@ class Config:
     experiment: dict[str, Any] = field(default_factory=dict)
     scenarios: dict[str, Any] = field(default_factory=dict)
     figures: dict[str, Any] = field(default_factory=dict)
-    path: Path = DEFAULT_CONFIG_PATH
+    path: Path | None = None
+
+
+def _find_default_config() -> Path:
+    """Locate ``configs/config.yaml`` by walking up from CWD, then the package.
+
+    Covers running from the repo root or any subdirectory, and editable
+    installs. For an installed-without-clone use, pass an explicit path.
+    """
+    starts = [Path.cwd(), Path(__file__).resolve().parent]
+    for start in starts:
+        for base in (start, *start.parents):
+            candidate = base / _CONFIG_RELPATH
+            if candidate.is_file():
+                return candidate
+    raise FileNotFoundError(
+        "could not locate configs/config.yaml; pass an explicit --config path"
+    )
 
 
 def _build_calibration(raw: dict[str, Any]) -> Calibration:
@@ -43,7 +58,7 @@ def _build_calibration(raw: dict[str, Any]) -> Calibration:
 
 def load_config(path: str | Path | None = None) -> Config:
     """Read ``config.yaml`` (or *path*) and return a :class:`Config`."""
-    cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
+    cfg_path = Path(path) if path else _find_default_config()
     raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
     return Config(
         calibration=_build_calibration(raw.get("calibration", {})),

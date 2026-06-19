@@ -6,6 +6,13 @@
 
 Стенд сопровождает магистерскую диссертацию «Разработка системы адаптивной маршрутизации запросов с использованием контекстно-зависимого ранжирования вычислительных узлов в распределённых системах инференса больших языковых моделей» (МАИ, 2026).
 
+[![CI](https://github.com/gdagil/epp-llm-routing-sim/actions/workflows/ci.yml/badge.svg)](https://github.com/gdagil/epp-llm-routing-sim/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://gdagil.github.io/epp-llm-routing-sim/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+📖 **Документация (теория, формулы, API):** <https://gdagil.github.io/epp-llm-routing-sim/>
+
 ### Балансировка в действии
 
 Слева — Round Robin вслепую шлёт запросы на перегруженный под 0; справа — полная модель скоринга распознаёт «горячий» под по метрикам и выравнивает нагрузку (анимация реального прогона, под 0 — золотой):
@@ -42,18 +49,23 @@
 ## Быстрый старт
 
 ```bash
-pip install -r requirements.txt   # numpy, pandas, matplotlib, scipy, xxhash, pyyaml, pytest
-python run.py                      # все сценарии + фигуры + сводка → results/
+pip install -e ".[dev,docs]"       # установка пакета + инструментов
+python -m epp_routing_sim           # все сценарии + фигуры + сводка → results/
 ```
+
+Точка входа доступна тремя способами: `python -m epp_routing_sim`, консольная
+команда `epp-routing-sim` (после установки) и `python run.py`.
 
 Или через `make`:
 
 ```bash
-make setup      # установить зависимости
+make setup      # pip install -e ".[dev,docs]"
 make run        # полный прогон (≈ 1–2 мин)
 make scenarios  # только CSV сценариев S1–S4 (быстро)
 make figures    # только фигуры + multi-seed CI
 make test       # юнит-тесты скореров (20 шт.)
+make lint       # ruff
+make docs       # собрать сайт документации
 ```
 
 Прогон **детерминирован**: при одном и том же конфиге и seed результаты бит-в-бит совпадают. CSV-замеры попадают в `results/`, графики PNG — в `results/figures/`.
@@ -62,7 +74,7 @@ make test       # юнит-тесты скореров (20 шт.)
 
 ## Конфигурация
 
-Все параметры вынесены в один YAML-файл — [`configs/config.yaml`](configs/config.yaml). Чтобы изменить эксперимент, правьте конфиг и перезапускайте `python run.py` (или `python run.py --config my.yaml`). Никаких «магических чисел» в коде нет.
+Все параметры вынесены в один YAML-файл — [`configs/config.yaml`](configs/config.yaml). Чтобы изменить эксперимент, правьте конфиг и перезапускайте `python -m epp_routing_sim` (или `--config my.yaml`). Никаких «магических чисел» в коде нет. Полный справочник параметров — в [документации](https://gdagil.github.io/epp-llm-routing-sim/configuration/).
 
 Три блока:
 
@@ -86,15 +98,15 @@ experiment:
 
 | Компонент | Файл | Назначение |
 |---|---|---|
-| `Pod` | `routing_sim/pod.py` | реплика vLLM: KV-кэш, очередь, prefill/decode, метрики |
-| `Workload` | `routing_sim/workload.py` | генератор нагрузки: бимодальная смесь длин, общие префиксы |
-| `KvCacheScorer` | `routing_sim/scorers.py` | скор по заполненности KV-кэша GPU |
-| `QueueScorer` | `routing_sim/scorers.py` | скор по числу выполняемых запросов (load-aware) |
-| `PrefixCacheScorer` | `routing_sim/scorers.py` | скор по доле префикса в LRU-индексе пода |
-| `MaxEpsilonPicker` | `routing_sim/picker.py` | выбор пода: argmax с ε-рандомизацией |
-| `PrefixIndex` | `routing_sim/prefix_index.py` | цепочечный xxhash64 + LRU `block_hash → set[pod]` |
-| `Simulator` | `routing_sim/simulator.py` | событийный цикл |
-| `Metrics` | `routing_sim/metrics.py` | TTFT, TPOT, CHR, Load Variance, SLO-attainment |
+| `Pod` | `epp_routing_sim/pod.py` | реплика vLLM: KV-кэш, очередь, prefill/decode, метрики |
+| `Workload` | `epp_routing_sim/workload.py` | генератор нагрузки: бимодальная смесь длин, общие префиксы |
+| `KvCacheScorer` | `epp_routing_sim/scorers.py` | скор по заполненности KV-кэша GPU |
+| `QueueScorer` | `epp_routing_sim/scorers.py` | скор по числу выполняемых запросов (load-aware) |
+| `PrefixCacheScorer` | `epp_routing_sim/scorers.py` | скор по доле префикса в LRU-индексе пода |
+| `MaxEpsilonPicker` | `epp_routing_sim/picker.py` | выбор пода: argmax с ε-рандомизацией |
+| `PrefixIndex` | `epp_routing_sim/prefix_index.py` | цепочечный xxhash64 + LRU `block_hash → set[pod]` |
+| `Simulator` | `epp_routing_sim/simulator.py` | событийный цикл |
+| `Metrics` | `epp_routing_sim/metrics.py` | TTFT, TPOT, CHR, Load Variance, SLO-attainment |
 
 Итоговый скор узла — взвешенная сумма нормализованных оценок с насыщением:
 
@@ -165,20 +177,33 @@ Score(pod) = Σ_j  clamp(r_j(pod), 0, 1) · w_j
 
 ```
 epp-llm-routing-sim/
+├── pyproject.toml           # пакетирование (PEP 621), entry point, ruff/pytest
 ├── configs/config.yaml      # ← все параметры (калибровка + сценарии + фигуры)
-├── routing_sim/             # движок симулятора
+├── epp_routing_sim/         # пакет (импортируемый)
+│   ├── cli.py · __main__.py #   точка входа (epp-routing-sim / python -m ...)
 │   ├── config.py            #   загрузка YAML → Calibration + experiment
 │   ├── calibration.py       #   физические константы пода/нагрузки
 │   ├── pod.py · simulator.py · workload.py
 │   ├── scorers.py · picker.py · prefix_index.py · metrics.py
 │   ├── harness.py           #   run_one — один прогон эксперимента
 │   ├── scenarios.py         #   S1–S4 (управляются конфигом)
-│   └── plots.py             #   фигуры + multi-seed CI + сводка
-├── run.py                   # единая точка входа
+│   ├── plots.py             #   фигуры + multi-seed CI + сводка
+│   └── animate.py           #   GIF балансировки
+├── docs/                    # документация MkDocs (теория, формулы, API)
 ├── tests/test_scorers.py    # юнит-тесты (20 шт.)
 ├── results/                 # CSV-замеры + figures/*.png + summary.md
-├── Makefile · requirements.txt · LICENSE
+├── .github/workflows/       # CI (тесты+lint) и деплой docs в GitHub Pages
+├── run.py · Makefile · CHANGELOG.md · CONTRIBUTING.md · LICENSE
 ```
+
+## Документация
+
+Полная документация — на **[GitHub Pages](https://gdagil.github.io/epp-llm-routing-sim/)**:
+[постановка задачи и теория](https://gdagil.github.io/epp-llm-routing-sim/theory/),
+[скореры и пикер с выводом формул](https://gdagil.github.io/epp-llm-routing-sim/scorers/),
+[модель стенда](https://gdagil.github.io/epp-llm-routing-sim/model/),
+[справочник API](https://gdagil.github.io/epp-llm-routing-sim/api/).
+Локальный предпросмотр: `make docs-serve`.
 
 ---
 

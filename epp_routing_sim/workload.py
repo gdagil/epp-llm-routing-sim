@@ -13,12 +13,12 @@ SGLang RadixAttention Sec. 5.3).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Iterator
 
 import numpy as np
 
-from .calibration import Calibration, DEFAULT
+from .calibration import DEFAULT, Calibration
 
 
 @dataclass

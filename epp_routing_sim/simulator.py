@@ -17,17 +17,15 @@ from __future__ import annotations
 
 import heapq
 import itertools
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Callable, Iterable, Optional, Sequence
 
-import numpy as np
-
-from .calibration import Calibration, DEFAULT
+from .calibration import DEFAULT, Calibration
 from .metrics import MetricsCollector, RequestRecord
 from .pod import Pod
 from .prefix_index import PrefixIndex, hash_prompt
 from .scorers import PrefixCacheScorer, RequestCtx, Scorer, weighted_score
-from .workload import Request, Workload
+from .workload import Request
 
 
 # ---------------------------------------------------------------------
@@ -96,10 +94,10 @@ class Simulator:
         scorers_with_weights: Sequence[tuple[Scorer, float]],
         picker: _PickerProto,
         workload: Iterable[Request],
-        prefix_index: Optional[PrefixIndex] = None,
-        fresh_filter: Optional[Callable[[Pod], bool]] = None,
+        prefix_index: PrefixIndex | None = None,
+        fresh_filter: Callable[[Pod], bool] | None = None,
         calib: Calibration = DEFAULT,
-        prefix_scorer_block_size: Optional[int] = None,
+        prefix_scorer_block_size: int | None = None,
     ) -> None:
         self.pods = pods
         self.scorers_with_weights = list(scorers_with_weights)

@@ -7,7 +7,7 @@ documented in ``docs/analysis/02-scoring-formulas.md`` §4.
 from __future__ import annotations
 
 from collections import OrderedDict
-from typing import Iterable
+from collections.abc import Iterable
 
 import xxhash
 
@@ -56,7 +56,7 @@ class PrefixIndex:
 
     def __init__(self, max_size: int = 4096) -> None:
         self.max_size = max_size
-        self._lru: "OrderedDict[int, set[int]]" = OrderedDict()
+        self._lru: OrderedDict[int, set[int]] = OrderedDict()
 
     # ---- mutators ----------------------------------------------------
     def add(self, hashes: Iterable[int], pod_id: int) -> None:

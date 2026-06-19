@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .calibration import Calibration, DEFAULT
+from .calibration import DEFAULT, Calibration
 from .picker import MaxEpsilonPicker, RoundRobinPicker
 from .pod import Pod, _RunningReq
 from .prefix_index import PrefixIndex
