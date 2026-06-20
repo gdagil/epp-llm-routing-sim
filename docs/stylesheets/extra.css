@@ -1,0 +1,7 @@
+/* Длинные display-формулы скроллятся по горизонтали вместо обрезки на узких экранах. */
+mjx-container[display="true"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding-bottom: 0.25rem; /* чтобы скроллбар не наезжал на формулу */
+}
